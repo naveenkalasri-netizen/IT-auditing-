@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuditCore — IT Audit Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-void: #080c14;
+    --bg-base: #0d1320;
+    --bg-surface: #111827;
+    --bg-raised: #16202f;
+    --bg-hover: #1c2a3d;
+    --border: rgba(99,120,160,0.15);
+    --border-accent: rgba(99,120,160,0.3);
+    --text-primary: #e8edf5;
+    --text-secondary: #8da0bc;
+    --text-muted: #4a607c;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-violet: #7c3aed;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-rose: #f43f5e;
+    --accent-indigo: #6366f1;
+    --glow-blue: rgba(59,130,246,0.15);
+    --glow-cyan: rgba(6,182,212,0.12);
+    --glow-rose: rgba(244,63,94,0.12);
+    --sidebar-w: 240px;
+    --header-h: 64px;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 14px; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-void);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── LAYOUT ─── */
+  .shell { display: flex; min-height: 100vh; }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--bg-base);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0;
+    height: 100vh;
+    z-index: 100;
+    overflow: hidden;
+  }
+
+  .sidebar::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 240px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(59,130,246,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .brand {
+    padding: 20px 20px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 0 20px rgba(59,130,246,0.35);
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.02em;
+  }
+
+  .brand-tag {
+    font-size: 10px;
+    color: var(--accent-cyan);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .nav-section {
+    padding: 16px 12px 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    margin: 2px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    transition: all 0.18s ease;
+    position: relative;
+  }
+
+  .nav-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .nav-item.active {
+    background: rgba(59,130,246,0.12);
+    color: var(--accent-blue);
+    font-weight: 500;
+  }
+
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: -8px; top: 50%;
+    transform: translateY(-50%);
+    width: 3px; height: 18px;
+    background: var(--accent-blue);
+    border-radius: 0 3px 3px 0;
+  }
+
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--accent-rose);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 14px 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .user-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    cursor: pointer;
+  }
+
+  .avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-violet), var(--accent-indigo));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 12.5px; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--text-muted); }
+
+  /* ─── MAIN ─── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER ─── */
+  .topbar {
+    height: var(--header-h);
+    background: var(--bg-base);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-right: 8px;
+    white-space: nowrap;
+  }
+
+  .filters { display: flex; align-items: center; gap: 8px; flex: 1; }
+
+  .filter-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-left: 8px;
+  }
+
+  select {
+    appearance: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-accent);
+    color: var(--text-secondary);
+    padding: 6px 28px 6px 10px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234a607c' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  select:hover, select:focus {
+    border-color: var(--accent-blue);
+    color: var(--text-primary);
+    outline: none;
+  }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+  .btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .btn-ghost {
+    background: var(--bg-surface);
+    border-color: var(--border-accent);
+    color: var(--text-secondary);
+  }
+
+  .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+  .btn-primary {
+    background: var(--accent-blue);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(59,130,246,0.3);
+  }
+
+  .btn-primary:hover { background: #2563eb; box-shadow: 0 0 22px rgba(59,130,246,0.45); }
+
+  .notif-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent-rose);
+    border: 2px solid var(--bg-base);
+    position: absolute;
+    top: -2px; right: -2px;
+  }
+
+  /* ─── CONTENT ─── */
+  .content {
+    flex: 1;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .section { display: none; flex-direction: column; gap: 24px; }
+  .section.active { display: flex; }
+
+  /* ─── KPI CARDS ─── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 18px 16px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-accent);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+  }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .kpi-card.blue::after { background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan)); }
+  .kpi-card.emerald::after { background: linear-gradient(90deg, var(--accent-emerald), #34d399); }
+  .kpi-card.amber::after { background: linear-gradient(90deg, var(--accent-amber), #fbbf24); }
+  .kpi-card.rose::after { background: linear-gradient(90deg, var(--accent-rose), #fb7185); }
+  .kpi-card.violet::after { background: linear-gradient(90deg, var(--accent-violet), var(--accent-indigo)); }
+
+  .kpi-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .kpi-label { font-size: 11.5px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.03em; }
+
+  .kpi-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .kpi-card.blue .kpi-icon { background: rgba(59,130,246,0.12); }
+  .kpi-card.emerald .kpi-icon { background: rgba(16,185,129,0.12); }
+  .kpi-card.amber .kpi-icon { background: rgba(245,158,11,0.12); }
+  .kpi-card.rose .kpi-icon { background: rgba(244,63,94,0.12); }
+  .kpi-card.violet .kpi-icon { background: rgba(124,58,237,0.12); }
+
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .kpi-meta { display: flex; align-items: center; gap: 5px; font-size: 11.5px; }
+  .kpi-change { font-weight: 600; }
+  .kpi-change.up { color: var(--accent-emerald); }
+  .kpi-change.down { color: var(--accent-rose); }
+  .kpi-period { color: var(--text-muted); }
+
+  /* ─── CHART GRID ─── */
+  .chart-grid-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-grid-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: var(--border-accent); }
+
+  .card-header {
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .card-subtitle { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .card-body { padding: 18px; }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .chip {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+  }
+
+  .chip-blue { background: rgba(59,130,246,0.12); color: var(--accent-blue); border: 1px solid rgba(59,130,246,0.2); }
+  .chip-emerald { background: rgba(16,185,129,0.12); color: var(--accent-emerald); border: 1px solid rgba(16,185,129,0.2); }
+  .chip-rose { background: rgba(244,63,94,0.12); color: var(--accent-rose); border: 1px solid rgba(244,63,94,0.2); }
+  .chip-amber { background: rgba(245,158,11,0.12); color: var(--accent-amber); border: 1px solid rgba(245,158,11,0.2); }
+  .chip-violet { background: rgba(124,58,237,0.12); color: #a78bfa; border: 1px solid rgba(124,58,237,0.2); }
+  .chip-cyan { background: rgba(6,182,212,0.12); color: var(--accent-cyan); border: 1px solid rgba(6,182,212,0.2); }
+
+  /* ─── ANOMALY ALERTS ─── */
+  .anomaly-strip {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .anomaly-item {
+    flex: 1;
+    min-width: 200px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .anomaly-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+
+  .anomaly-item.critical::before { background: var(--accent-rose); }
+  .anomaly-item.warning::before { background: var(--accent-amber); }
+  .anomaly-item.info::before { background: var(--accent-blue); }
+
+  .anomaly-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .anomaly-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 3px; }
+  .anomaly-desc { font-size: 11.5px; color: var(--text-secondary); line-height: 1.5; }
+  .anomaly-time { font-size: 10.5px; color: var(--text-muted); margin-top: 6px; }
+
+  /* ─── TABLE ─── */
+  .table-wrap { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-raised); }
+
+  tbody td {
+    padding: 11px 14px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    vertical-align: middle;
+  }
+
+  tbody td:first-child { color: var(--text-primary); font-weight: 500; }
+
+  tbody tr.flagged td { background: rgba(244,63,94,0.03); }
+  tbody tr.flagged td:first-child { color: var(--accent-rose); }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+
+  .status-pill::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .status-pill.approved { background: rgba(16,185,129,0.1); color: var(--accent-emerald); border: 1px solid rgba(16,185,129,0.2); }
+  .status-pill.approved::before { background: var(--accent-emerald); }
+  .status-pill.flagged { background: rgba(244,63,94,0.1); color: var(--accent-rose); border: 1px solid rgba(244,63,94,0.2); }
+  .status-pill.flagged::before { background: var(--accent-rose); }
+  .status-pill.pending { background: rgba(245,158,11,0.1); color: var(--accent-amber); border: 1px solid rgba(245,158,11,0.2); }
+  .status-pill.pending::before { background: var(--accent-amber); }
+  .status-pill.review { background: rgba(99,102,241,0.1); color: var(--accent-indigo); border: 1px solid rgba(99,102,241,0.2); }
+  .status-pill.review::before { background: var(--accent-indigo); }
+
+  /* ─── RISK SECTION ─── */
+  .risk-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 16px;
+  }
+
+  .risk-meter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .risk-meter {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    text-align: center;
+  }
+
+  .risk-meter-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .risk-meter-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; }
+  .risk-meter-value.high { color: var(--accent-rose); }
+  .risk-meter-value.medium { color: var(--accent-amber); }
+  .risk-meter-value.low { color: var(--accent-emerald); }
+  .risk-meter-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  .risk-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .risk-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg-raised);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .risk-row:hover { background: var(--bg-hover); }
+
+  .risk-sev {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .risk-sev.high { background: var(--accent-rose); box-shadow: 0 0 6px rgba(244,63,94,0.5); }
+  .risk-sev.medium { background: var(--accent-amber); box-shadow: 0 0 6px rgba(245,158,11,0.5); }
+  .risk-sev.low { background: var(--accent-emerald); box-shadow: 0 0 6px rgba(16,185,129,0.5); }
+
+  .risk-name { font-size: 13px; font-weight: 500; color: var(--text-primary); flex: 1; }
+  .risk-score-bar { flex: 1; height: 6px; background: var(--bg-surface); border-radius: 3px; overflow: hidden; }
+  .risk-score-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .risk-score-fill.high { background: linear-gradient(90deg, var(--accent-rose), #fb7185); }
+  .risk-score-fill.medium { background: linear-gradient(90deg, var(--accent-amber), #fbbf24); }
+  .risk-score-fill.low { background: linear-gradient(90deg, var(--accent-emerald), #34d399); }
+  .risk-score-val { font-size: 12px; font-weight: 600; color: var(--text-secondary); width: 28px; text-align: right; }
+
+  /* ─── AUDIT REPORTS ─── */
+  .findings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .finding-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .finding-card:hover { transform: translateY(-2px); border-color: var(--border-accent); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+
+  .finding-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .finding-card.critical::after { background: linear-gradient(90deg, var(--accent-rose), #fb7185); }
+  .finding-card.major::after { background: linear-gradient(90deg, var(--accent-amber), #fbbf24); }
+  .finding-card.minor::after { background: linear-gradient(90deg, var(--accent-emerald), #34d399); }
+
+  .finding-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .finding-badge.critical { background: rgba(244,63,94,0.1); color: var(--accent-rose); border: 1px solid rgba(244,63,94,0.2); }
+  .finding-badge.major { background: rgba(245,158,11,0.1); color: var(--accent-amber); border: 1px solid rgba(245,158,11,0.2); }
+  .finding-badge.minor { background: rgba(16,185,129,0.1); color: var(--accent-emerald); border: 1px solid rgba(16,185,129,0.2); }
+
+  .finding-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; line-height: 1.3; }
+  .finding-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px; }
+  .finding-rec { font-size: 12px; color: var(--text-muted); line-height: 1.5; padding: 10px 12px; background: var(--bg-raised); border-radius: var(--radius-sm); border-left: 3px solid var(--border-accent); }
+  .finding-rec strong { color: var(--text-secondary); display: block; margin-bottom: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .finding-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .finding-id { font-size: 10.5px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.05em; }
+  .finding-date { font-size: 10.5px; color: var(--text-muted); }
+
+  /* ─── SETTINGS ─── */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-label { font-size: 13.5px; color: var(--text-primary); font-weight: 500; }
+  .settings-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .toggle {
+    width: 40px; height: 22px;
+    background: var(--bg-raised);
+    border-radius: 20px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: 1px solid var(--border-accent);
+    flex-shrink: 0;
+  }
+
+  .toggle.on { background: var(--accent-blue); border-color: var(--accent-blue); }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    top: 2px; left: 2px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+
+  .toggle.on::after { transform: translateX(18px); }
+
+  input[type="text"], input[type="email"], input[type="number"] {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-accent);
+    color: var(--text-primary);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    width: 200px;
+    transition: border-color 0.15s;
+  }
+
+  input[type="text"]:focus, input[type="email"]:focus { border-color: var(--accent-blue); outline: none; }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-accent); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* ─── ANIM ─── */
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section.active { animation: fadeSlide 0.25s ease forwards; }
+
+  /* ─── LIVE DOT ─── */
+  .live-dot {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--accent-emerald);
+    font-weight: 500;
+  }
+
+  .live-dot::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent-emerald);
+    animation: pulse 2s infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(16,185,129,0); }
+  }
+
+  /* heatmap cells */
+  .heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .heatmap-cell { aspect-ratio: 1; border-radius: 4px; transition: transform 0.15s; cursor: pointer; }
+  .heatmap-cell:hover { transform: scale(1.15); }
+  .heatmap-cell.h0 { background: var(--bg-raised); }
+  .heatmap-cell.h1 { background: rgba(245,158,11,0.15); }
+  .heatmap-cell.h2 { background: rgba(245,158,11,0.35); }
+  .heatmap-cell.h3 { background: rgba(244,63,94,0.3); }
+  .heatmap-cell.h4 { background: rgba(244,63,94,0.6); }
+  .heatmap-cell.h5 { background: var(--accent-rose); }
+
+  .section-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ─── SIDEBAR ─── -->
+  <nav class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">⬡</div>
+      <div>
+        <div class="brand-name">AuditCore</div>
+        <div class="brand-tag">Enterprise v2.4</div>
+      </div>
+    </div>
+
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="navigate('dashboard', this)">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('transactions', this)">
+      <span class="nav-icon">⇄</span> Transactions
+      <span class="nav-badge">12</span>
+    </div>
+
+    <div class="nav-section">Compliance</div>
+    <div class="nav-item" onclick="navigate('risk', this)">
+      <span class="nav-icon">◉</span> Risk Management
+    </div>
+    <div class="nav-item" onclick="navigate('reports', this)">
+      <span class="nav-icon">≣</span> Audit Reports
+      <span class="nav-badge">3</span>
+    </div>
+
+    <div class="nav-section">System</div>
+    <div class="nav-item" onclick="navigate('settings', this)">
+      <span class="nav-icon">⚙</span> Settings
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="avatar">SC</div>
+        <div class="user-info">
+          <div class="user-name">Sarah Chen</div>
+          <div class="user-role">Senior IT Auditor</div>
+        </div>
+        <span style="color:var(--text-muted);font-size:14px;">⋮</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── MAIN ─── -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <span class="page-title" id="pageTitle">Dashboard</span>
+      <div style="display:flex;align-items:center;gap:6px;margin:0 16px;">
+        <span class="live-dot">Live</span>
+      </div>
+      <div class="filters">
+        <span class="filter-label">Filter:</span>
+        <select onchange="applyFilter()">
+          <option>All Categories</option>
+          <option>Produce</option>
+          <option>Bakery</option>
+          <option>Dairy</option>
+          <option>Beverages</option>
+          <option>Frozen</option>
+          <option>Snacks</option>
+          <option>Electronics</option>
+        </select>
+        <select onchange="applyFilter()">
+          <option>All Payment Methods</option>
+          <option>Cash</option>
+          <option>Credit Card</option>
+          <option>Debit Card</option>
+          <option>UPI</option>
+          <option>Net Banking</option>
+        </select>
+        <select onchange="applyFilter()">
+          <option>Last 30 Days</option>
+          <option>Last 7 Days</option>
+          <option>Last Quarter</option>
+          <option>Last Year</option>
+          <option>Custom Range</option>
+        </select>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost" style="position:relative">
+          🔔
+          <span class="notif-dot"></span>
+        </button>
+        <button class="btn btn-ghost">⬇ Export</button>
+        <button class="btn btn-primary">+ New Audit</button>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ══════════════════════════════
+           DASHBOARD SECTION
+      ══════════════════════════════ -->
+      <div class="section active" id="section-dashboard">
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-header">
+              <div class="kpi-label">Total Sales</div>
+              <div class="kpi-icon">💰</div>
+            </div>
+            <div class="kpi-value">₹42.7M</div>
+            <div class="kpi-meta">
+              <span class="kpi-change up">▲ 8.4%</span>
+              <span class="kpi-period">vs last month</span>
+            </div>
+          </div>
+          <div class="kpi-card emerald">
+            <div class="kpi-header">
+              <div class="kpi-label">Total Transactions</div>
+              <div class="kpi-icon">📊</div>
+            </div>
+            <div class="kpi-value">84,912</div>
+            <div class="kpi-meta">
+              <span class="kpi-change up">▲ 3.1%</span>
+              <span class="kpi-period">vs last month</span>
+            </div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-header">
+              <div class="kpi-label">High Risk Count</div>
+              <div class="kpi-icon">⚠</div>
+            </div>
+            <div class="kpi-value">147</div>
+            <div class="kpi-meta">
+              <span class="kpi-change down">▲ 12</span>
+              <span class="kpi-period">since yesterday</span>
+            </div>
+          </div>
+          <div class="kpi-card rose">
+            <div class="kpi-header">
+              <div class="kpi-label">Duplicate Transactions</div>
+              <div class="kpi-icon">⊘</div>
+            </div>
+            <div class="kpi-value">23</div>
+            <div class="kpi-meta">
+              <span class="kpi-change down">▲ 5</span>
+              <span class="kpi-period">needs review</span>
+            </div>
+          </div>
+          <div class="kpi-card violet">
+            <div class="kpi-header">
+              <div class="kpi-label">Pending Approvals</div>
+              <div class="kpi-icon">⏳</div>
+            </div>
+            <div class="kpi-value">38</div>
+            <div class="kpi-meta">
+              <span class="kpi-change down">▲ 9</span>
+              <span class="kpi-period">requires action</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Anomaly Strip -->
+        <div class="anomaly-strip">
+          <div class="anomaly-item critical">
+            <div class="anomaly-icon">🔴</div>
+            <div>
+              <div class="anomaly-title">High-Value Transaction Alert</div>
+              <div class="anomaly-desc">3 transactions exceeding ₹2L threshold detected in Electronics dept — TXN#48291, #48304, #48317</div>
+              <div class="anomaly-time">Detected 14 minutes ago · Terminal T-07</div>
+            </div>
+          </div>
+          <div class="anomaly-item warning">
+            <div class="anomaly-icon">🟡</div>
+            <div>
+              <div class="anomaly-title">Duplicate Entry Pattern</div>
+              <div class="anomaly-desc">Same amount ₹4,299 processed twice within 90 seconds — possible double-scan at POS #12</div>
+              <div class="anomaly-time">Detected 42 minutes ago · POS Lane 12</div>
+            </div>
+          </div>
+          <div class="anomaly-item info">
+            <div class="anomaly-icon">🔵</div>
+            <div>
+              <div class="anomaly-title">After-Hours Activity</div>
+              <div class="anomaly-desc">6 transactions processed at 02:14–02:31 AM during scheduled maintenance window</div>
+              <div class="anomaly-time">Detected today, 02:31 AM · Zone B</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="chart-grid-top">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Sales by Category</div>
+                <div class="card-subtitle">Revenue breakdown · Last 30 days</div>
+              </div>
+              <span class="chip chip-blue">Monthly</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap" style="height:220px">
+                <canvas id="barChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Payment Mix</div>
+                <div class="card-subtitle">Distribution by method</div>
+              </div>
+              <span class="chip chip-cyan">Live</span>
+            </div>
+            <div class="card-body">
+              <div class="chart-wrap" style="height:220px">
+                <canvas id="doughnutChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Risk Heatmap</div>
+                <div class="card-subtitle">7-day incident density</div>
+              </div>
+              <span class="chip chip-rose">Alert</span>
+            </div>
+            <div class="card-body" style="padding:14px 18px">
+              <div style="display:flex;gap:4px;margin-bottom:10px;font-size:10px;color:var(--text-muted);">
+                <span style="flex:1;text-align:center">Mon</span>
+                <span style="flex:1;text-align:center">Tue</span>
+                <span style="flex:1;text-align:center">Wed</span>
+                <span style="flex:1;text-align:center">Thu</span>
+                <span style="flex:1;text-align:center">Fri</span>
+                <span style="flex:1;text-align:center">Sat</span>
+                <span style="flex:1;text-align:center">Sun</span>
+              </div>
+              <div class="heatmap" id="heatmap"></div>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:12px;font-size:10.5px;color:var(--text-muted);">
+                <span>Low</span>
+                <div style="display:flex;gap:3px;">
+                  <div style="width:14px;height:14px;border-radius:3px;background:var(--bg-raised)"></div>
+                  <div style="width:14px;height:14px;border-radius:3px;background:rgba(245,158,11,0.2)"></div>
+                  <div style="width:14px;height:14px;border-radius:3px;background:rgba(245,158,11,0.5)"></div>
+                  <div style="width:14px;height:14px;border-radius:3px;background:rgba(244,63,94,0.4)"></div>
+                  <div style="width:14px;height:14px;border-radius:3px;background:var(--accent-rose)"></div>
+                </div>
+                <span>High</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Sales Trend</div>
+              <div class="card-subtitle">Daily revenue with anomaly markers · Q1 2025</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="chip chip-emerald">Revenue</span>
+              <span class="chip chip-rose">Anomalies</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" style="height:200px">
+              <canvas id="lineChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end dashboard -->
+
+
+      <!-- ══════════════════════════════
+           TRANSACTIONS SECTION
+      ══════════════════════════════ -->
+      <div class="section" id="section-transactions">
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Transaction Ledger</div>
+              <div class="card-subtitle">All transactions · Flagged items highlighted</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <span class="chip chip-rose">23 Flagged</span>
+              <button class="btn btn-ghost" style="font-size:12px;padding:5px 12px">⬇ Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>TXN ID</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Payment</th>
+                  <th>Cashier</th>
+                  <th>Terminal</th>
+                  <th>Time</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="txnTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mini bar for transactions section -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Transaction Volume by Hour</div>
+            <div class="card-subtitle">Today's POS activity pattern</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" style="height:160px">
+              <canvas id="txnBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end transactions -->
+
+
+      <!-- ══════════════════════════════
+           RISK MANAGEMENT SECTION
+      ══════════════════════════════ -->
+      <div class="section" id="section-risk">
+
+        <div class="risk-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Risk Summary</div>
+              <div class="card-subtitle">Current period</div>
+            </div>
+            <div class="card-body">
+              <div class="risk-meter-grid">
+                <div class="risk-meter">
+                  <div class="risk-meter-label">High</div>
+                  <div class="risk-meter-value high">147</div>
+                  <div class="risk-meter-sub">Transactions</div>
+                </div>
+                <div class="risk-meter">
+                  <div class="risk-meter-label">Medium</div>
+                  <div class="risk-meter-value medium">312</div>
+                  <div class="risk-meter-sub">Transactions</div>
+                </div>
+                <div class="risk-meter">
+                  <div class="risk-meter-label">Low</div>
+                  <div class="risk-meter-value low">84K+</div>
+                  <div class="risk-meter-sub">Transactions</div>
+                </div>
+              </div>
+              <div class="chart-wrap" style="height:180px">
+                <canvas id="riskDonut"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Risk Register — Scored Transactions</div>
+              <div class="card-subtitle">Risk score based on transaction value, frequency &amp; time</div>
+            </div>
+            <div class="card-body">
+              <div class="risk-list" id="riskList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Risk Distribution Over Time</div>
+            <div class="card-subtitle">High / Medium / Low risk incidents per week</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" style="height:200px">
+              <canvas id="riskLineChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end risk -->
+
+
+      <!-- ══════════════════════════════
+           AUDIT REPORTS SECTION
+      ══════════════════════════════ -->
+      <div class="section" id="section-reports">
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div class="kpi-card rose" style="flex:1;min-width:160px">
+            <div class="kpi-header">
+              <div class="kpi-label">Critical Issues</div>
+              <div class="kpi-icon">🔴</div>
+            </div>
+            <div class="kpi-value">4</div>
+            <div class="kpi-meta"><span class="kpi-period">Immediate action required</span></div>
+          </div>
+          <div class="kpi-card amber" style="flex:1;min-width:160px">
+            <div class="kpi-header">
+              <div class="kpi-label">Major Issues</div>
+              <div class="kpi-icon">🟡</div>
+            </div>
+            <div class="kpi-value">9</div>
+            <div class="kpi-meta"><span class="kpi-period">Action within 7 days</span></div>
+          </div>
+          <div class="kpi-card emerald" style="flex:1;min-width:160px">
+            <div class="kpi-header">
+              <div class="kpi-label">Minor Issues</div>
+              <div class="kpi-icon">🟢</div>
+            </div>
+            <div class="kpi-value">17</div>
+            <div class="kpi-meta"><span class="kpi-period">Track &amp; monitor</span></div>
+          </div>
+          <div class="kpi-card blue" style="flex:1;min-width:160px">
+            <div class="kpi-header">
+              <div class="kpi-label">Audit Score</div>
+              <div class="kpi-icon">📋</div>
+            </div>
+            <div class="kpi-value">72/100</div>
+            <div class="kpi-meta"><span class="kpi-change down">▼ 4pts</span><span class="kpi-period">vs last audit</span></div>
+          </div>
+        </div>
+
+        <div class="findings-grid" id="findingsGrid"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Audit Finding Trend</div>
+            <div class="card-subtitle">Issues by severity across audits</div>
+          </div>
+          <div class="card-body">
+            <div class="chart-wrap" style="height:180px">
+              <canvas id="auditBar"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end reports -->
+
+
+      <!-- ══════════════════════════════
+           SETTINGS SECTION
+      ══════════════════════════════ -->
+      <div class="section" id="section-settings">
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Alerts &amp; Thresholds</div></div>
+            <div class="card-body">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">High-Value Alert Threshold</div>
+                  <div class="settings-desc">Trigger alert when single transaction exceeds</div>
+                </div>
+                <input type="number" value="200000" style="width:120px">
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Duplicate Detection Window</div>
+                  <div class="settings-desc">Time window to detect duplicate transactions (seconds)</div>
+                </div>
+                <input type="number" value="90" style="width:80px">
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">After-Hours Alert</div>
+                  <div class="settings-desc">Flag transactions outside business hours (22:00–06:00)</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Real-Time Risk Scoring</div>
+                  <div class="settings-desc">Score each transaction as it occurs</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Auto-Flag Anomalies</div>
+                  <div class="settings-desc">Automatically flag statistical outliers (&gt;3σ)</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Notification Settings</div></div>
+            <div class="card-body">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Email Alerts</div>
+                  <div class="settings-desc">Send critical alerts via email</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Alert Email</div>
+                  <div class="settings-desc">Primary alert recipient</div>
+                </div>
+                <input type="email" value="audit@freshmart.in" style="width:180px">
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">SMS Notifications</div>
+                  <div class="settings-desc">Critical alerts via SMS</div>
+                </div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Daily Digest</div>
+                  <div class="settings-desc">Summary report at 08:00 AM daily</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Slack Integration</div>
+                  <div class="settings-desc">Post alerts to #audit-alerts channel</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">Audit Configuration</div></div>
+            <div class="card-body">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Organization</div>
+                  <div class="settings-desc">Legal entity name</div>
+                </div>
+                <input type="text" value="FreshMart India Pvt. Ltd." style="width:200px">
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Audit Period</div>
+                  <div class="settings-desc">Default reporting window</div>
+                </div>
+                <select style="width:130px">
+                  <option>Monthly</option>
+                  <option>Quarterly</option>
+                  <option>Annual</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Currency</div>
+                  <div class="settings-desc">Reporting currency</div>
+                </div>
+                <select style="width:130px">
+                  <option>INR (₹)</option>
+                  <option>USD ($)</option>
+                  <option>EUR (€)</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Auto-Export Reports</div>
+                  <div class="settings-desc">Export audit report after each cycle</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">User &amp; Access</div></div>
+            <div class="card-body">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Two-Factor Auth</div>
+                  <div class="settings-desc">Require 2FA for all auditors</div>
+                </div>
+                <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Session Timeout</div>
+                  <div class="settings-desc">Auto-logout after inactivity (minutes)</div>
+                </div>
+                <input type="number" value="30" style="width:80px">
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">Audit Log Retention</div>
+                  <div class="settings-desc">Days to retain system audit logs</div>
+                </div>
+                <input type="number" value="365" style="width:80px">
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-label">IP Allowlist</div>
+                  <div class="settings-desc">Restrict dashboard access by IP</div>
+                </div>
+                <div class="toggle" onclick="this.classList.toggle('on')"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;">
+          <button class="btn btn-ghost">Reset Defaults</button>
+          <button class="btn btn-primary">Save Changes</button>
+        </div>
+      </div><!-- end settings -->
+
+    </div><!-- content -->
+  </div><!-- main -->
+</div><!-- shell -->
+
+<script>
+/* ─── CHART DEFAULTS ─── */
+Chart.defaults.color = '#8da0bc';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 11.5;
+
+const palette = {
+  blue:    '#3b82f6',
+  cyan:    '#06b6d4',
+  emerald: '#10b981',
+  amber:   '#f59e0b',
+  rose:    '#f43f5e',
+  violet:  '#7c3aed',
+  indigo:  '#6366f1',
+};
+
+const gridLine = { color: 'rgba(99,120,160,0.08)' };
+const noTick = { color: 'transparent' };
+
+function baseScale(extra={}) {
+  return {
+    grid: gridLine,
+    border: { color: 'transparent' },
+    ticks: { color: '#8da0bc', ...extra },
+  };
+}
+
+/* ─── BAR CHART: Sales by Category ─── */
+const barCtx = document.getElementById('barChart').getContext('2d');
+new Chart(barCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Produce','Dairy','Bakery','Beverages','Frozen','Snacks','Elec.','Personal'],
+    datasets: [{
+      label: 'Revenue (₹L)',
+      data: [82, 61, 54, 73, 38, 47, 120, 29],
+      backgroundColor: [
+        'rgba(59,130,246,0.75)','rgba(6,182,212,0.75)','rgba(16,185,129,0.75)',
+        'rgba(124,58,237,0.75)','rgba(99,102,241,0.75)','rgba(245,158,11,0.75)',
+        'rgba(244,63,94,0.75)','rgba(6,182,212,0.6)'
+      ],
+      borderColor: 'transparent',
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: {
+      label: c => ' ₹' + c.raw + 'L'
+    }}},
+    scales: {
+      x: { ...baseScale(), grid: { display: false } },
+      y: { ...baseScale(), beginAtZero: true, ticks: { color:'#8da0bc', callback: v => '₹'+v+'L' } }
+    }
+  }
+});
+
+/* ─── DOUGHNUT: Payment Distribution ─── */
+const dCtx = document.getElementById('doughnutChart').getContext('2d');
+new Chart(dCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Credit Card','UPI','Debit Card','Cash','Net Banking'],
+    datasets: [{
+      data: [38, 27, 18, 12, 5],
+      backgroundColor: [palette.blue, palette.emerald, palette.cyan, palette.amber, palette.violet],
+      borderWidth: 2,
+      borderColor: '#111827',
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { boxWidth: 8, boxHeight: 8, padding: 10, usePointStyle: true, pointStyle: 'circle' }
+      },
+      tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + c.raw + '%' } }
+    }
+  }
+});
+
+/* ─── LINE CHART: Sales Trend ─── */
+const days = [];
+for (let i = 1; i <= 30; i++) days.push('Mar ' + i);
+const salesData = [2.1,2.4,2.2,3.1,2.8,2.9,3.4,2.7,2.5,3.8,3.2,3.6,3.9,4.1,3.7,4.3,3.5,4.0,4.8,4.2,3.9,5.1,4.5,4.3,4.7,6.2,4.4,4.6,4.9,5.3];
+const anomalyPoints = salesData.map((v,i) => [5,19,25].includes(i) ? v : null);
+
+const lCtx = document.getElementById('lineChart').getContext('2d');
+const grad = lCtx.createLinearGradient(0, 0, 0, 200);
+grad.addColorStop(0, 'rgba(59,130,246,0.18)');
+grad.addColorStop(1, 'rgba(59,130,246,0)');
+
+new Chart(lCtx, {
+  type: 'line',
+  data: {
+    labels: days,
+    datasets: [
+      {
+        label: 'Revenue (₹M)',
+        data: salesData,
+        borderColor: palette.blue,
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        backgroundColor: grad,
+        tension: 0.4,
+      },
+      {
+        label: 'Anomaly',
+        data: anomalyPoints,
+        borderColor: 'transparent',
+        pointRadius: 6,
+        pointBackgroundColor: palette.rose,
+        pointBorderColor: '#111827',
+        pointBorderWidth: 2,
+        pointHoverRadius: 8,
+        fill: false,
+        tension: 0.4,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 14 } },
+      tooltip: { mode: 'index', intersect: false }
+    },
+    scales: {
+      x: { ...baseScale(), ticks: { color:'#8da0bc', maxTicksLimit: 10 } },
+      y: { ...baseScale(), ticks: { color:'#8da0bc', callback: v => '₹'+v+'M' } }
+    }
+  }
+});
+
+/* ─── HEATMAP ─── */
+const hm = document.getElementById('heatmap');
+const heatVals = [0,1,0,2,1,3,2, 0,2,1,3,4,5,3, 1,0,2,4,5,3,2, 0,1,3,2,5,4,1, 1,2,1,3,2,4,3];
+heatVals.forEach(v => {
+  const cell = document.createElement('div');
+  cell.className = 'heatmap-cell h' + v;
+  cell.title = ['No risk','Low','Moderate','High','Very High','Critical'][v] + ' risk';
+  hm.appendChild(cell);
+});
+
+/* ─── TRANSACTION TABLE ─── */
+const transactions = [
+  {id:'TXN-48317',product:'Samsung 55" QLED TV',cat:'Electronics',amt:'₹1,89,999',pay:'Credit Card',cashier:'Ravi K.',term:'T-07',time:'11:42 AM',status:'flagged'},
+  {id:'TXN-48316',product:'Amul Butter 500g ×12',cat:'Dairy',amt:'₹3,588',pay:'UPI',cashier:'Priya S.',term:'T-02',time:'11:38 AM',status:'approved'},
+  {id:'TXN-48315',product:'Whole Wheat Bread ×6',cat:'Bakery',amt:'₹894',pay:'Debit Card',cashier:'Arjun M.',term:'T-05',time:'11:35 AM',status:'approved'},
+  {id:'TXN-48314',product:'Coca-Cola 2L ×24',cat:'Beverages',amt:'₹4,299',pay:'Cash',cashier:'Sneha P.',term:'T-12',time:'11:33 AM',status:'flagged'},
+  {id:'TXN-48313',product:'Lay\'s Party Pack',cat:'Snacks',amt:'₹1,240',pay:'UPI',cashier:'Kabir R.',term:'T-08',time:'11:29 AM',status:'approved'},
+  {id:'TXN-48312',product:'Coca-Cola 2L ×24',cat:'Beverages',amt:'₹4,299',pay:'Cash',cashier:'Sneha P.',term:'T-12',time:'11:31 AM',status:'flagged'},
+  {id:'TXN-48311',product:'Frozen Prawns 1kg',cat:'Frozen',amt:'₹680',pay:'Debit Card',cashier:'Divya N.',term:'T-03',time:'11:27 AM',status:'approved'},
+  {id:'TXN-48310',product:'iPhone 15 Pro Max',cat:'Electronics',amt:'₹1,59,900',pay:'Credit Card',cashier:'Ravi K.',term:'T-07',time:'11:22 AM',status:'flagged'},
+  {id:'TXN-48309',product:'Aashirvaad Atta 10kg',cat:'Staples',amt:'₹545',pay:'UPI',cashier:'Meera L.',term:'T-01',time:'11:19 AM',status:'approved'},
+  {id:'TXN-48308',product:'Red Apples ×6',cat:'Produce',amt:'₹320',pay:'UPI',cashier:'Anjali V.',term:'T-04',time:'11:15 AM',status:'approved'},
+  {id:'TXN-48307',product:'Dove Shampoo 400ml',cat:'Personal',amt:'₹299',pay:'Debit Card',cashier:'Priya S.',term:'T-02',time:'11:12 AM',status:'pending'},
+  {id:'TXN-48306',product:'GoodLife Cereal 1kg',cat:'Bakery',amt:'₹485',pay:'Cash',cashier:'Arjun M.',term:'T-05',time:'11:09 AM',status:'approved'},
+];
+
+const tbody = document.getElementById('txnTableBody');
+transactions.forEach(t => {
+  const tr = document.createElement('tr');
+  if (t.status === 'flagged') tr.classList.add('flagged');
+  const statusClass = t.status;
+  const statusLabel = {approved:'Approved',flagged:'⚑ Flagged',pending:'Pending',review:'Review'}[t.status] || t.status;
+  tr.innerHTML = `
+    <td style="font-family:'Syne',sans-serif;font-size:12px;color:var(--text-muted)">${t.id}</td>
+    <td>${t.product}</td>
+    <td><span class="chip chip-blue" style="font-size:10.5px">${t.cat}</span></td>
+    <td style="font-weight:600;color:var(--text-primary)">${t.amt}</td>
+    <td>${t.pay}</td>
+    <td>${t.cashier}</td>
+    <td style="font-family:monospace;font-size:12px">${t.term}</td>
+    <td>${t.time}</td>
+    <td><span class="status-pill ${statusClass}">${statusLabel}</span></td>
+  `;
+  tbody.appendChild(tr);
+});
+
+/* ─── TRANSACTION HOUR BAR ─── */
+const txnHours = ['6AM','7AM','8AM','9AM','10AM','11AM','12PM','1PM','2PM','3PM','4PM','5PM','6PM','7PM','8PM','9PM','10PM'];
+const txnVols  = [12,34,87,145,203,189,221,198,167,178,156,143,189,212,176,98,34];
+
+const thCtx = document.getElementById('txnBarChart').getContext('2d');
+new Chart(thCtx, {
+  type: 'bar',
+  data: {
+    labels: txnHours,
+    datasets: [{
+      label: 'Transactions',
+      data: txnVols,
+      backgroundColor: txnVols.map(v => v > 200 ? 'rgba(244,63,94,0.7)' : v > 160 ? 'rgba(245,158,11,0.6)' : 'rgba(59,130,246,0.6)'),
+      borderRadius: 4,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ...baseScale(), grid: { display: false } },
+      y: { ...baseScale(), beginAtZero: true }
+    }
+  }
+});
+
+/* ─── RISK DONUT ─── */
+const rdCtx = document.getElementById('riskDonut').getContext('2d');
+new Chart(rdCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['High Risk','Medium Risk','Low Risk'],
+    datasets: [{
+      data: [147, 312, 84453],
+      backgroundColor: [palette.rose, palette.amber, palette.emerald],
+      borderWidth: 2,
+      borderColor: '#111827',
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 10 } }
+    }
+  }
+});
+
+/* ─── RISK LIST ─── */
+const risks = [
+  {name:'Electronics — After-Hours Sale', sev:'high', score:97, txn:'TXN-48291'},
+  {name:'Duplicate Invoice #INV-2290', sev:'high', score:91, txn:'TXN-48314/12'},
+  {name:'High-value Cash Transaction', sev:'high', score:88, txn:'TXN-47103'},
+  {name:'Cashier Override — Lane 5', sev:'medium', score:74, txn:'TXN-47892'},
+  {name:'Void + Re-ring Pattern', sev:'medium', score:69, txn:'TXN-47654'},
+  {name:'Unusual Refund Cluster', sev:'medium', score:62, txn:'TXN-46991'},
+  {name:'Manual Price Override ×3', sev:'medium', score:58, txn:'TXN-46801'},
+  {name:'Low inventory write-off', sev:'low', score:32, txn:'ADJ-0412'},
+  {name:'Rounding discrepancy', sev:'low', score:18, txn:'EOD-0328'},
+];
+
+const rl = document.getElementById('riskList');
+risks.forEach(r => {
+  rl.innerHTML += `
+    <div class="risk-row">
+      <div class="risk-sev ${r.sev}"></div>
+      <div class="risk-name">${r.name}</div>
+      <div style="font-size:10.5px;color:var(--text-muted);width:90px">${r.txn}</div>
+      <div class="risk-score-bar"><div class="risk-score-fill ${r.sev}" style="width:${r.score}%"></div></div>
+      <div class="risk-score-val">${r.score}</div>
+    </div>
+  `;
+});
+
+/* ─── RISK LINE CHART ─── */
+const rlCtx = document.getElementById('riskLineChart').getContext('2d');
+const weeks = ['W1 Jan','W2 Jan','W3 Jan','W4 Jan','W1 Feb','W2 Feb','W3 Feb','W4 Feb','W1 Mar','W2 Mar','W3 Mar','W4 Mar'];
+new Chart(rlCtx, {
+  type: 'line',
+  data: {
+    labels: weeks,
+    datasets: [
+      { label: 'High Risk', data: [42,38,55,49,61,53,70,64,89,82,112,147], borderColor: palette.rose, backgroundColor: 'rgba(244,63,94,0.07)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 3 },
+      { label: 'Medium Risk', data: [98,105,112,118,124,115,138,142,195,218,278,312], borderColor: palette.amber, backgroundColor: 'rgba(245,158,11,0.07)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 3 },
+      { label: 'Low Risk', data: [18200,19100,17800,20300,21400,19800,22100,23400,76200,79100,82400,84453], borderColor: palette.emerald, fill: false, tension: 0.4, borderWidth: 1.5, pointRadius: 2 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'circle', padding: 14 } }, tooltip: { mode: 'index' } },
+    scales: {
+      x: { ...baseScale(), grid: { display: false } },
+      y: { ...baseScale() }
+    }
+  }
+});
+
+/* ─── AUDIT FINDINGS ─── */
+const findings = [
+  {
+    type: 'critical',
+    title: 'Segregation of Duties Violation',
+    desc: 'Single cashier (ID: C-041) has permissions to process sales, issue refunds, and perform end-of-day reconciliation — violating SoD policy.',
+    rec: 'Revoke refund permissions from frontline cashiers immediately. Assign refund authority to supervisors only.',
+    id: 'AUD-2025-001', date: '02 Apr 2025'
+  },
+  {
+    type: 'critical',
+    title: 'POS Terminal Bypass Detected',
+    desc: 'Terminal T-07 processed 14 transactions without tax calculation between 26–28 Mar. Total tax leakage estimated at ₹47,320.',
+    rec: 'Suspend T-07 pending hardware audit. Patch POS firmware to version 4.1.2. Review all T-07 transactions for Q1.',
+    id: 'AUD-2025-002', date: '29 Mar 2025'
+  },
+  {
+    type: 'critical',
+    title: 'Unauthorized Admin Access',
+    desc: '3 user accounts accessed admin panel without corresponding approval tickets in the ITSM system. Duration: 4–72 hours.',
+    rec: 'Reset credentials for affected accounts. Implement just-in-time privileged access management (PAM).',
+    id: 'AUD-2025-003', date: '01 Apr 2025'
+  },
+  {
+    type: 'major',
+    title: 'Inventory Reconciliation Gaps',
+    desc: 'Physical stock count in Frozen department diverges from system inventory by 8.4% (312 units). Variance exceeds 3% policy threshold.',
+    rec: 'Conduct weekly cycle counts for high-value SKUs. Implement barcode scan verification at receiving dock.',
+    id: 'AUD-2025-004', date: '31 Mar 2025'
+  },
+  {
+    type: 'major',
+    title: 'Refund Policy Non-Compliance',
+    desc: '67 refunds issued beyond the 14-day return policy. Total value: ₹1,23,450. No manager approval recorded for 41 of these.',
+    rec: 'Configure POS system to block policy-exceeding refunds automatically. Require supervisor PIN for all refunds.',
+    id: 'AUD-2025-005', date: '28 Mar 2025'
+  },
+  {
+    type: 'minor',
+    title: 'Missing Price Audit Trail',
+    desc: 'Manual price changes in Produce section (31 instances in March) lack mandatory documentation in the price change log.',
+    rec: 'Enforce mandatory comment field for all manual price overrides. Schedule monthly review of price change logs.',
+    id: 'AUD-2025-006', date: '30 Mar 2025'
+  },
+];
+
+const fg = document.getElementById('findingsGrid');
+findings.forEach(f => {
+  fg.innerHTML += `
+    <div class="finding-card ${f.type}">
+      <div class="finding-badge ${f.type}">${{critical:'⬤ Critical',major:'▲ Major',minor:'● Minor'}[f.type]}</div>
+      <div class="finding-title">${f.title}</div>
+      <div class="finding-desc">${f.desc}</div>
+      <div class="finding-rec"><strong>Recommendation</strong>${f.rec}</div>
+      <div class="finding-meta">
+        <span class="finding-id">${f.id}</span>
+        <span class="finding-date">${f.date}</span>
+      </div>
+    </div>
+  `;
+});
+
+/* ─── AUDIT BAR ─── */
+const abCtx = document.getElementById('auditBar').getContext('2d');
+new Chart(abCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Q1 2024','Q2 2024','Q3 2024','Q4 2024','Q1 2025'],
+    datasets: [
+      { label: 'Critical', data: [2,3,1,3,4], backgroundColor: 'rgba(244,63,94,0.75)', borderRadius: 4, borderSkipped: false },
+      { label: 'Major',    data: [5,7,6,8,9], backgroundColor: 'rgba(245,158,11,0.65)', borderRadius: 4, borderSkipped: false },
+      { label: 'Minor',    data: [11,14,12,15,17], backgroundColor: 'rgba(99,102,241,0.6)', borderRadius: 4, borderSkipped: false },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { boxWidth: 8, usePointStyle: true, pointStyle: 'rect', padding: 14 } } },
+    scales: {
+      x: { stacked: true, ...baseScale(), grid: { display: false } },
+      y: { stacked: true, ...baseScale(), beginAtZero: true }
+    }
+  }
+});
+
+/* ─── NAVIGATION ─── */
+const sectionTitles = {
+  dashboard: 'Dashboard',
+  transactions: 'Transactions',
+  risk: 'Risk Management',
+  reports: 'Audit Reports',
+  settings: 'Settings',
+};
+
+function navigate(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('pageTitle').textContent = sectionTitles[id];
+}
+
+function applyFilter() {
+  // Filtering is visual-only in this prototype
+}
+</script>
+</body>
+</html>
